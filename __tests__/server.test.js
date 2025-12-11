@@ -8,11 +8,23 @@ function makeRequest(options, body) {
   return new Promise((resolve) => {
     const req = http.request(options, (res) => {
       let data = "";
-      res.on("data", (chunk) => (data += chunk));
-      res.on("end", () => resolve({ status: res.statusCode, body: data }));
+
+      res.on("data", (chunk) => {
+        data += chunk;
+      });
+
+      res.on("end", () => {
+        resolve({
+          status: res.statusCode,
+          body: data,
+        });
+      });
     });
 
-    if (body) req.write(body);
+    if (body) {
+      req.write(body);
+    }
+
     req.end();
   });
 }
@@ -28,9 +40,15 @@ afterAll((done) => {
 
 describe("HTTP Server Tests", () => {
   test("GET / returns Home page", async () => {
-    const res = await makeRequest({ method: "GET", port: PORT, path: "/" });
+    const res = await makeRequest({
+      method: "GET",
+      port: PORT,
+      path: "/",
+    });
+
     expect(res.status).toBe(200);
-    expect(res.body).toContain("Home");
+    expect(res.body).toContain("<h1>Home</h1>");
+    expect(res.body).toContain("<p>Welcome to the Home Page</p>");
   });
 
   test("GET /about returns About page", async () => {
@@ -39,11 +57,13 @@ describe("HTTP Server Tests", () => {
       port: PORT,
       path: "/about",
     });
+
     expect(res.status).toBe(200);
-    expect(res.body).toContain("Learn more");
+    expect(res.body).toContain("<h1>About</h1>");
+    expect(res.body).toContain("<p>Learn more about us</p>");
   });
 
-  test("POST /submit returns form data", async () => {
+  test("POST /submit returns correct HTML with substituted values", async () => {
     const body = "name=Alex&email=test@mail.com";
 
     const res = await makeRequest(
@@ -58,9 +78,13 @@ describe("HTTP Server Tests", () => {
       },
       body
     );
+    console.log(res.body);
 
     expect(res.status).toBe(200);
-    expect(res.body).toContain("Form Submitted");
+
+    expect(res.body).toContain("<h1>Form Submitted</h1>");
+    expect(res.body).toContain("<p>Name: Alex</p>");
+    expect(res.body).toContain("<p>Email: test@mail.com</p>");
   });
 
   test("GET /nonexistent returns 404", async () => {
@@ -71,6 +95,8 @@ describe("HTTP Server Tests", () => {
     });
 
     expect(res.status).toBe(404);
+    expect(res.body).toContain("<h1>404</h1>");
+    expect(res.body).toContain("Page Not Found");
   });
 
   test("400 Invalid form data", async () => {
